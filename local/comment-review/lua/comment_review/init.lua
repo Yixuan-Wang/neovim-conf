@@ -1,7 +1,7 @@
 --- Review helpers for `:comment` remark directives in Markdown buffers:
 --- signs, insertion, navigation and a picker. Recognises `:comment[...]`,
 --- `::comment[...]` and `:::comment ... :::`.
-local syntax = require("config.directive_syntax")
+local syntax = require("comment_review.syntax")
 
 local M = {}
 
@@ -9,7 +9,9 @@ local NAME = "comment"
 local ns = vim.api.nvim_create_namespace("comment_review")
 local group = vim.api.nvim_create_augroup("comment_review", { clear = true })
 
-vim.api.nvim_set_hl(0, "CommentReviewSign", { link = "DiagnosticInfo", default = true })
+local function set_hl()
+  vim.api.nvim_set_hl(0, "CommentReviewSign", { link = "DiagnosticInfo", default = true })
+end
 
 ---@class comment_review.Item
 ---@field lnum integer 1-based start line
@@ -202,6 +204,20 @@ function M.attach(buf)
     callback = function() M.refresh(buf) end,
   })
   M.refresh(buf)
+end
+
+--- Attach to Markdown buffers, current and future.
+function M.setup()
+  set_hl()
+  vim.api.nvim_create_autocmd("ColorScheme", { group = group, callback = set_hl })
+  vim.api.nvim_create_autocmd("FileType", {
+    group = group,
+    pattern = "markdown",
+    callback = function(args) M.attach(args.buf) end,
+  })
+  for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+    if vim.api.nvim_buf_is_loaded(buf) and vim.bo[buf].filetype == "markdown" then M.attach(buf) end
+  end
 end
 
 return M

@@ -25,7 +25,7 @@ vim.api.nvim_create_autocmd("ColorScheme", {
   callback = set_hl,
 })
 
-local syntax = require("config.directive_syntax")
+local syntax = require("comment_review.syntax")
 local tail = syntax.tail
 
 local function clean(s)
