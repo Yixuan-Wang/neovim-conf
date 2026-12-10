@@ -102,6 +102,7 @@ return {
         { "<leader>s", group = "Search" },
         { "<leader>h", group = "Git hunk" },
         { "<leader>l", group = "LSP" },
+        { "<leader>r", group = "Review" },
       },
     },
   },

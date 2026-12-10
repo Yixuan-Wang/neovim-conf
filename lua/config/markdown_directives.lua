@@ -7,6 +7,7 @@ local hl = {
   Label = "@markup.strong",
   Attr = "Comment",
   Link = "RenderMarkdownLink",
+  Comment = "DiagnosticInfo",
 }
 local function g(k) return "RenderMarkdownDirective" .. k end
 
@@ -24,42 +25,8 @@ vim.api.nvim_create_autocmd("ColorScheme", {
   callback = set_hl,
 })
 
--- Find matching closing delimiter starting at s[i].
-local function balanced(s, i, open, close)
-  local depth, quote, j = 0, nil, i
-  while j <= #s do
-    local c = s:sub(j, j)
-    if c == "\\" then
-      j = j + 1
-    elseif quote then
-      if c == quote then quote = nil end
-    elseif close == "}" and (c == '"' or c == "'") then
-      quote = c
-    elseif c == open then
-      depth = depth + 1
-    elseif c == close then
-      depth = depth - 1
-      if depth == 0 then return j end
-    end
-    j = j + 1
-  end
-end
-
--- Parse optional [label] and {attrs} starting at s[p].
-local function tail(s, p)
-  local label, attrs, close
-  if s:sub(p, p) == "[" then
-    close = balanced(s, p, "[", "]")
-    if not close then return end
-    label, p = s:sub(p + 1, close - 1), close + 1
-  end
-  if s:sub(p, p) == "{" then
-    local e = balanced(s, p, "{", "}")
-    if not e then return end
-    attrs, p = vim.trim(s:sub(p + 1, e - 1)), e + 1
-  end
-  return p, label, attrs, close
-end
+local syntax = require("config.directive_syntax")
+local tail = syntax.tail
 
 local function clean(s)
   s = s:gsub("<[^>]->", ""):gsub("%*%*", ""):gsub("`", ""):gsub("\\(.)", "%1")
@@ -86,7 +53,7 @@ local function mark(marks, conceal, row, col, opts)
   marks[#marks + 1] = { conceal = conceal, start_row = row, start_col = col, opts = opts }
 end
 
-local skip_src = "[(fenced_code_block) (indented_code_block) (html_block) (minus_metadata) (plus_metadata)] @skip"
+local skip_src = syntax.skip_query
 
 -- Block directives (::leaf, :::container)
 local function parse_block(ctx)
@@ -189,6 +156,7 @@ local function parse_inline(ctx)
           track(buf, row, r[1], r[2])
         end
         local group = name == "a" and g("Link")
+          or name == "comment" and g("Comment")
           or (label and label:find("%*%*.+%*%*") and g("SpanBold") or g("Span"))
         mark(marks, true, row, t0, { end_col = t1, hl_group = group, priority = 4096 })
       end
