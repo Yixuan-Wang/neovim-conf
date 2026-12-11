@@ -4,9 +4,10 @@ local directives = require("markdown_directives")
 
 local M = {}
 
-local ns = vim.api.nvim_create_namespace("comment_review")
-local buf_group = vim.api.nvim_create_augroup("comment_review_buf", { clear = true })
-local ft_group = vim.api.nvim_create_augroup("comment_review_ft", { clear = true })
+local ns = vim.api.nvim_create_namespace("markdown_review")
+local buf_group = vim.api.nvim_create_augroup("markdown_review_buf", { clear = true })
+local ft_group = vim.api.nvim_create_augroup("markdown_review_ft", { clear = true })
+local auto_group = vim.api.nvim_create_augroup("markdown_review_auto", { clear = true })
 
 local enabled = false
 
@@ -14,6 +15,7 @@ local config = {
   directive = "comment",
   icon = "󰅺",
   sign = "▍",
+  patterns = { "*.review.md", "*.review.*.md" },
   keymaps = {
     insert_below = "<leader>rc",
     append = "<leader>ra",
@@ -24,19 +26,19 @@ local config = {
 }
 
 local function set_hl()
-  vim.api.nvim_set_hl(0, "CommentReview", { link = "DiagnosticInfo", default = true })
-  vim.api.nvim_set_hl(0, "CommentReviewSign", { link = "CommentReview", default = true })
+  vim.api.nvim_set_hl(0, "MarkdownReviewComment", { link = "DiagnosticInfo", default = true })
+  vim.api.nvim_set_hl(0, "MarkdownReviewSign", { link = "MarkdownReviewComment", default = true })
 end
 set_hl()
 vim.api.nvim_create_autocmd("ColorScheme", {
-  group = vim.api.nvim_create_augroup("comment_review_hl", { clear = true }),
+  group = vim.api.nvim_create_augroup("markdown_review_hl", { clear = true }),
   callback = set_hl,
 })
 
 local function register_directive()
   directives.register(config.directive, {
     icon = config.icon,
-    hl = "CommentReview",
+    hl = "MarkdownReviewComment",
     inline_prefix = config.icon .. " ",
   })
 end
@@ -69,7 +71,7 @@ function M.refresh(buf)
         marked[lnum] = true
         vim.api.nvim_buf_set_extmark(buf, ns, lnum - 1, 0, {
           sign_text = config.sign,
-          sign_hl_group = "CommentReviewSign",
+          sign_hl_group = "MarkdownReviewSign",
         })
       end
     end
@@ -232,24 +234,38 @@ local actions = {
 }
 
 local function create_command()
-  vim.api.nvim_create_user_command("CommentReview", function(command)
+  vim.api.nvim_create_user_command("MarkdownReview", function(command)
     local action_name = command.args ~= "" and command.args or "toggle"
     local action = actions[action_name]
     if not action then
-      vim.notify("CommentReview: unknown action '" .. action_name .. "'", vim.log.levels.ERROR)
+      vim.notify("MarkdownReview: unknown action '" .. action_name .. "'", vim.log.levels.ERROR)
       return
     end
     action()
   end, {
     nargs = "?",
     complete = function() return { "enable", "disable", "toggle" } end,
-    desc = "Toggle or control comment review mode",
+    desc = "Toggle or control Markdown review mode",
+  })
+end
+
+local function create_auto_attach()
+  vim.api.nvim_clear_autocmds({ group = auto_group })
+  if not config.patterns or #config.patterns == 0 then return end
+  vim.api.nvim_create_autocmd({ "BufReadPost", "BufNewFile" }, {
+    group = auto_group,
+    pattern = config.patterns,
+    callback = function(event)
+      register_directive()
+      M.attach(event.buf)
+    end,
   })
 end
 
 function M.setup(opts)
   if opts then config = vim.tbl_deep_extend("force", config, opts) end
   create_command()
+  create_auto_attach()
   if enabled then register_directive() end
 end
 

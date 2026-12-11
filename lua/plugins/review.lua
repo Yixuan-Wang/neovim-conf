@@ -1,3 +1,5 @@
+local review_patterns = { "*.review.md", "*.review.*.md" }
+
 return {
   {
     dir = vim.fn.stdpath("config") .. "/local/markdown-directives",
@@ -5,11 +7,12 @@ return {
     lazy = true,
   },
   {
-    dir = vim.fn.stdpath("config") .. "/local/comment-review",
-    name = "comment-review",
-    main = "comment_review",
+    dir = vim.fn.stdpath("config") .. "/local/markdown-review",
+    name = "markdown-review",
+    main = "markdown_review",
     dependencies = { "markdown-directives" },
-    cmd = "CommentReview",
-    opts = {},
+    cmd = "MarkdownReview",
+    event = { { event = { "BufReadPost", "BufNewFile" }, pattern = review_patterns } },
+    opts = { patterns = review_patterns },
   },
 }
