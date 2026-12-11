@@ -63,12 +63,12 @@ return {
   {
     "MeanderingProgrammer/render-markdown.nvim",
     ft = { "markdown" },
-    dependencies = { "nvim-mini/mini.icons" },
+    dependencies = { "nvim-mini/mini.icons", "markdown-directives" },
     keys = {
       { "<leader>m", "<cmd>RenderMarkdown toggle<CR>", ft = "markdown", desc = "Toggle Markdown rendering" },
     },
     opts = function()
-      return { custom_handlers = require("config.markdown_directives").handlers }
+      return { custom_handlers = require("markdown_directives").handlers }
     end,
   },
 
