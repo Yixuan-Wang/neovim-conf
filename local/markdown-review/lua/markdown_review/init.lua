@@ -66,14 +66,12 @@ function M.refresh(buf)
   vim.api.nvim_buf_clear_namespace(buf, ns, 0, -1)
   local marked = {}
   for _, item in ipairs(M.scan(buf)) do
-    for lnum = item.lnum, item.end_lnum do
-      if not marked[lnum] then
-        marked[lnum] = true
-        vim.api.nvim_buf_set_extmark(buf, ns, lnum - 1, 0, {
-          sign_text = config.sign,
-          sign_hl_group = "MarkdownReviewSign",
-        })
-      end
+    if not marked[item.lnum] then
+      marked[item.lnum] = true
+      vim.api.nvim_buf_set_extmark(buf, ns, item.lnum - 1, 0, {
+        sign_text = config.sign,
+        sign_hl_group = "MarkdownReviewSign",
+      })
     end
   end
 end
